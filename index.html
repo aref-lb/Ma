@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Arif &amp; Madiha — Our Little Paris Adventure</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body { overflow: hidden; font-family: 'Georgia', serif; background: #140f1c; color: #fff; touch-action: none; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+
+    #fade-overlay {
+      position: fixed; inset: 0; z-index: 45; pointer-events: none;
+      background: #120b18; opacity: 0; transition: opacity 0.38s ease;
+    }
+    #fade-overlay.show { opacity: 1; }
+
+    #invitation-screen {
+      position: fixed; inset: 0; z-index: 50;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at top, #3b1d4a 0%, #1c1028 60%, #0e0914 100%);
+      text-align: center; padding: 24px; transition: opacity 0.8s ease;
+    }
+    #invitation-screen.hidden { opacity: 0; pointer-events: none; }
+    .inv-card {
+      max-width: 480px; width: 100%; padding: 40px 28px;
+      background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 214, 224, 0.3);
+      border-radius: 20px; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+    }
+    .inv-card h1 { font-size: 1.55rem; letter-spacing: 0.08em; color: #ffd9e6; margin-bottom: 14px; line-height: 1.4; }
+    .inv-card p { font-size: 1.1rem; font-style: italic; color: #f2e6ee; margin-bottom: 28px; }
+    .btn-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+    .btn {
+      padding: 12px 26px; border-radius: 999px; border: none; cursor: pointer;
+      font-family: system-ui, sans-serif; font-weight: 600; font-size: 0.9rem; letter-spacing: 0.05em;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-yes { background: linear-gradient(135deg, #ff7eb3, #ff4d8d); color: #fff; box-shadow: 0 8px 24px rgba(255, 77, 141, 0.35); }
+    .btn-no { background: rgba(255, 255, 255, 0.12); color: #f2e6ee; border: 1px solid rgba(255, 255, 255, 0.25); }
+    #decline-msg { display: none; margin-top: 20px; font-size: 0.98rem; color: #ffd9e6; line-height: 1.5; }
+
+    #cinematic-ui {
+      position: fixed; inset: 0; z-index: 30; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding-bottom: 12vh; opacity: 0; transition: opacity 0.8s ease;
+    }
+    #cinematic-ui.show { opacity: 1; }
+    #cinematic-caption {
+      font-size: 1.15rem; letter-spacing: 0.08em; text-shadow: 0 2px 14px rgba(0,0,0,0.85);
+      background: rgba(15, 10, 24, 0.5); padding: 10px 22px; border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.22);
+    }
+    #title-card {
+      position: fixed; inset: 0; z-index: 35; pointer-events: none;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; opacity: 0; transition: opacity 1s ease;
+      background: radial-gradient(circle, rgba(20,12,30,0.58) 0%, rgba(10,6,18,0.22) 70%);
+    }
+    #title-card.show { opacity: 1; }
+    #title-card h2 { font-size: 2.3rem; letter-spacing: 0.18em; color: #ffe3ee; text-shadow: 0 4px 24px rgba(0,0,0,0.7); }
+    #title-card p { font-size: 1.25rem; font-style: italic; color: #fff; margin-top: 10px; text-shadow: 0 2px 16px rgba(0,0,0,0.7); }
+
+    #dialogue-box {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 28;
+      width: min(92vw, 560px); padding: 18px 22px; border-radius: 16px;
+      background: rgba(20, 14, 30, 0.9); border: 1px solid rgba(255, 198, 220, 0.45);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); display: none;
+    }
+    #dialogue-box.show { display: block; }
+    #dialogue-speaker { font-family: system-ui, sans-serif; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.12em; color: #ff9bc0; margin-bottom: 6px; }
+    #dialogue-text { font-size: 1rem; line-height: 1.5; margin-bottom: 12px; }
+    #dialogue-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+    .choice-btn {
+      padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255, 180, 210, 0.45);
+      background: rgba(255, 126, 179, 0.18); color: #fff; cursor: pointer;
+      font-family: system-ui, sans-serif; font-size: 0.82rem;
+    }
+    .choice-btn:hover { background: rgba(255, 126, 179, 0.35); }
+
+    #location-pill {
+      position: fixed; top: 14px; left: 16px; z-index: 20; display: none;
+      font-family: 'Georgia', serif; font-size: 0.9rem; color: #ffe7f0;
+      background: rgba(22, 14, 32, 0.72); border: 1px solid rgba(255, 200, 220, 0.38);
+      padding: 7px 15px; border-radius: 999px; -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    #location-pill.show { display: block; }
+
+    #exit-btn {
+      position: fixed; top: 54px; left: 16px; z-index: 22; display: none;
+      padding: 8px 15px; border-radius: 999px; border: 1px solid rgba(255, 198, 220, 0.5);
+      background: rgba(45, 22, 42, 0.85); color: #ffe8f2; cursor: pointer;
+      font-family: system-ui, sans-serif; font-weight: 600; font-size: 0.8rem;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    #exit-btn.show { display: block; }
+
+    #interact-btn {
+      position: fixed; bottom: 38px; right: 24px; z-index: 24; display: none;
+      padding: 13px 22px; border-radius: 999px; border: 1.5px solid rgba(255, 220, 236, 0.75);
+      background: linear-gradient(135deg, rgba(255, 126, 179, 0.92), rgba(222, 68, 128, 0.92));
+      color: #fff; cursor: pointer; font-family: system-ui, sans-serif;
+      font-weight: 700; font-size: 0.88rem; letter-spacing: 0.03em;
+      box-shadow: 0 8px 22px rgba(255, 77, 141, 0.4);
+    }
+    #interact-btn.show { display: block; }
+
+    #wave-btn {
+      position: fixed; bottom: 90px; right: 24px; z-index: 23; display: none;
+      padding: 9px 15px; border-radius: 999px; border: 1px solid rgba(255, 210, 232, 0.55);
+      background: rgba(34, 18, 46, 0.8); color: #ffeaf3; cursor: pointer;
+      font-family: system-ui, sans-serif; font-weight: 600; font-size: 0.78rem;
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    }
+    #wave-btn.show { display: block; }
+    #wave-btn:active { transform: scale(0.94); }
+
+    #hud-hint {
+      position: fixed; bottom: 12px; right: 16px; z-index: 19;
+      font-family: system-ui, sans-serif; font-size: 0.7rem; color: rgba(255,255,255,0.75);
+      background: rgba(0,0,0,0.38); padding: 5px 11px; border-radius: 999px; display: none;
+    }
+    #hud-hint.show { display: block; }
+
+    #joystick-zone {
+      position: fixed; bottom: 26px; left: 26px; width: 116px; height: 116px; z-index: 20;
+      border-radius: 50%; background: rgba(255,255,255,0.12); border: 1.5px solid rgba(255,255,255,0.32);
+      display: none; touch-action: none;
+    }
+    #joystick-knob {
+      position: absolute; top: 50%; left: 50%; width: 46px; height: 46px;
+      margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(255, 160, 198, 0.8);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    @media (hover: none) and (pointer: coarse) {
+      #joystick-zone.active { display: block; }
+      #hud-hint.show { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div id="fade-overlay"></div>
+
+  <!-- 1. Invitation Screen -->
+  <div id="invitation-screen">
+    <div class="inv-card">
+      <h1>ARIF HAS INVITED YOU ON A DATE.</h1>
+      <p>Will you join him?</p>
+      <div class="btn-row" id="inv-buttons">
+        <button class="btn btn-yes" id="btn-yes">YES, LET'S GO</button>
+        <button class="btn btn-no" id="btn-no">NO, MAYBE LATER</button>
+      </div>
+      <div id="decline-msg">
+        That's completely okay. Take your time — Paris and Arif will be waiting whenever you feel ready.
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Cinematic Overlays -->
+  <div id="cinematic-ui"><div id="cinematic-caption"></div></div>
+  <div id="title-card">
+    <h2>ARIF &amp; MADIHA</h2>
+    <p>"Our Little Paris Adventure"</p>
+  </div>
+
+  <!-- 3. Gameplay HUD & Dialogue -->
+  <div id="location-pill">Paris Main Street</div>
+  <button id="exit-btn">← Exit to Boulevard</button>
+  <button id="wave-btn">👋 Wave [V]</button>
+  <button id="interact-btn">Interact [E]</button>
+  <div id="hud-hint">WASD move • Shift run • E interact • V wave • M memories • Drag look • Scroll zoom</div>
+  <div id="joystick-zone"><div id="joystick-knob"></div></div>
+
+  <div id="dialogue-box">
+    <div id="dialogue-speaker">Arif</div>
+    <div id="dialogue-text"></div>
+    <div id="dialogue-choices"></div>
+  </div>
+
+  <!-- All Modular Systems (Stages 2–7 + Character Design Upgrade) -->
+  <script src="./parisWorld.js"></script>
+  <script src="./parisInteriors.js"></script>
+  <script src="./dialogueAndGifts.js"></script>
+  <script src="./concertVenue.js"></script>
+  <script src="./nightAndFinale.js"></script>
+  <script src="./memoryBook.js"></script>
+  <script src="./characterDesigns.js"></script>
+  <script src="./flightCinematic.js"></script>
+  <script src="./ambientAudio.js"></script>
+  <script src="./missions.js"></script>
+  <script src="./livingParis.js"></script>
+  <script src="./ultraGraphics.js"></script>
+  <script src="./coupleAnimations.js"></script>
+
+  <script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+    window.THREE = THREE;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x9ec5e8);
+    scene.fog = new THREE.Fog(0x9ec5e8, 35, 130);
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 300);
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    const isMobileLow = window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobileLow ? 1.35 : 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    const hemiLight = new THREE.HemisphereLight(0xfff5e8, 0x5c4d63, 0.9);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xffe6cc, 1.35);
+    sunLight.position.set(22, 36, 18);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(isMobileLow ? 512 : 1024, isMobileLow ? 512 : 1024);
+    sunLight.shadow.camera.near = 5;
+    sunLight.shadow.camera.far = 110;
+    const d = 38;
+    sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+    scene.add(sunLight);
+
+    function createCharacter({ shirtColor, pantsColor, hairColor, skinColor, height = 1 }) {
+      if (window.CharacterDesigns) {
+        return window.CharacterDesigns.createCharacter(THREE, {
+          shirtColor, pantsColor, hairColor, skinColor, height
+        });
+      }
+      const group = new THREE.Group();
+      const matSkin = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.7 });
+      const matShirt = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.65 });
+      const matPants = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.8 });
+      const matHair = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.9 });
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.7, 0.3), matShirt);
+      torso.position.y = 1.05; torso.castShadow = true; group.add(torso);
+
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 16), matSkin);
+      head.position.y = 1.65; head.castShadow = true; group.add(head);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.255, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), matHair);
+      hair.position.y = 1.67; group.add(hair);
+
+      const legGeo = new THREE.BoxGeometry(0.2, 0.68, 0.22);
+      const leftLeg = new THREE.Mesh(legGeo, matPants); leftLeg.position.set(-0.14, 0.34, 0); leftLeg.castShadow = true;
+      const rightLeg = new THREE.Mesh(legGeo, matPants); rightLeg.position.set(0.14, 0.34, 0); rightLeg.castShadow = true;
+      group.add(leftLeg, rightLeg);
+
+      const armGeo = new THREE.BoxGeometry(0.15, 0.56, 0.16);
+      const leftArm = new THREE.Mesh(armGeo, matShirt); leftArm.position.set(-0.36, 1.04, 0); leftArm.castShadow = true;
+      const rightArm = new THREE.Mesh(armGeo, matShirt); rightArm.position.set(0.36, 1.04, 0); rightArm.castShadow = true;
+      group.add(leftArm, rightArm);
+
+      group.scale.setScalar(height);
+      group.userData = { leftLeg, rightLeg, leftArm, rightArm, head, hair, animTime: 0, pose: 'stand', baseHeight: height, actionPose: null };
+      return group;
+    }
+
+    function applyCharacterPose(char, pose) {
+      const u = char.userData;
+      u.pose = pose;
+      if (u.isArticulated) {
+        if (pose === 'sit') {
+          u.body.position.y = 0;
+          u.body.rotation.set(0, 0, 0);
+          u.torsoPivot.rotation.set(0.03, 0, 0);
+          // Rest hips accurately atop chair/bench surface (y = 0.48)
+          char.position.y = 0.49 - 0.80 * u.baseHeight;
+          u.leftLeg.rotation.set(-Math.PI / 2, 0, 0);
+          u.rightLeg.rotation.set(-Math.PI / 2, 0, 0);
+          u.leftKnee.rotation.set(Math.PI / 2 - 0.06, 0, 0);
+          u.rightKnee.rotation.set(Math.PI / 2 - 0.06, 0, 0);
+          u.leftFoot.rotation.set(0.06, 0, 0);
+          u.rightFoot.rotation.set(0.06, 0, 0);
+          if (!u.actionPose) {
+            u.leftArm.rotation.set(-0.32, 0, -0.05);
+            u.rightArm.rotation.set(-0.32, 0, 0.05);
+            u.leftElbow.rotation.set(-0.85, 0, 0);
+            u.rightElbow.rotation.set(-0.85, 0, 0);
+          }
+        } else {
+          char.position.y = 0;
+          u.body.position.y = 0;
+          u.body.rotation.set(0, 0, 0);
+          u.torsoPivot.rotation.set(0, 0, 0);
+          u.leftLeg.rotation.set(0, 0, 0);
+          u.rightLeg.rotation.set(0, 0, 0);
+          u.leftKnee.rotation.set(0, 0, 0);
+          u.rightKnee.rotation.set(0, 0, 0);
+          u.leftFoot.rotation.set(0, 0, 0);
+          u.rightFoot.rotation.set(0, 0, 0);
+          if (!u.actionPose) {
+            u.leftArm.rotation.set(0, 0, -0.06);
+            u.rightArm.rotation.set(0, 0, 0.06);
+            u.leftElbow.rotation.set(-0.1, 0, 0);
+            u.rightElbow.rotation.set(-0.1, 0, 0);
+          }
+        }
+        return;
+      }
+
+      if (pose === 'sit') {
+        char.position.y = -0.22 * u.baseHeight;
+        u.leftLeg.rotation.x = -Math.PI / 2;
+        u.rightLeg.rotation.x = -Math.PI / 2;
+        u.leftLeg.position.set(-0.14, 0.64, 0.28);
+        u.rightLeg.position.set(0.14, 0.64, 0.28);
+        if (!u.actionPose) {
+          u.leftArm.rotation.x = -0.45;
+          u.rightArm.rotation.x = -0.45;
+        }
+      } else {
+        char.position.y = 0;
+        u.leftLeg.position.set(-0.14, 0.34, 0);
+        u.rightLeg.position.set(0.14, 0.34, 0);
+        u.leftLeg.rotation.x = 0;
+        u.rightLeg.rotation.x = 0;
+        if (!u.actionPose) {
+          u.leftArm.rotation.x = 0;
+          u.rightArm.rotation.x = 0;
+        }
+      }
+    }
+
+    function updateBlink(char, dt) {
+      const u = char.userData;
+      const f = u.face;
+      if (!f) return;
+      if (f.mood === 'happy' || f.mood === 'funny' || f.mood === 'sip') return;
+      u.blinkTimer -= dt;
+      if (u.blinkTimer <= 0 && u.blinking <= 0) {
+        u.blinking = 0.14;
+        u.blinkTimer = 2.8 + Math.random() * 2.8;
+      }
+      if (u.blinking > 0) {
+        u.blinking -= dt;
+        const closed = u.blinking > 0.04 ? 0.12 : 1;
+        f.leftEye.scale.y = closed;
+        f.rightEye.scale.y = closed;
+      } else {
+        f.leftEye.scale.y = f.mood === 'shy' ? 0.85 : 1;
+        f.rightEye.scale.y = f.mood === 'shy' ? 0.85 : 1;
+      }
+    }
+
+    function triggerWave(char, delay = 0) {
+      const u = char.userData;
+      if (!u.isArticulated) return;
+      if (delay > 0) {
+        setTimeout(() => { if (!u.actionPose && u.pose !== 'sit') u.waveTimer = 1.65; }, delay);
+      } else {
+        if (!u.actionPose && u.pose !== 'sit') u.waveTimer = 1.75;
+      }
+    }
+
+    function animateCharacter(char, speed, dt) {
+      const u = char.userData;
+      updateBlink(char, dt);
+      if (u.actionPose) return;
+
+      if (!u.isArticulated) {
+        if (u.pose === 'sit') {
+          u.animTime += dt * 1.6;
+          u.head.position.y = 1.65 + Math.sin(u.animTime) * 0.014;
+          u.head.rotation.y = Math.sin(u.animTime * 0.7) * 0.14;
+          return;
+        }
+        u.head.rotation.y *= 0.9;
+        if (speed > 0.05) {
+          u.animTime += dt * (4 + speed * 1.4);
+          const swing = Math.sin(u.animTime) * Math.min(0.65, 0.25 + speed * 0.09);
+          u.leftLeg.rotation.x = swing; u.rightLeg.rotation.x = -swing;
+          u.leftArm.rotation.x = -swing * 0.8; u.rightArm.rotation.x = swing * 0.8;
+          char.position.y = Math.abs(Math.sin(u.animTime)) * 0.05;
+        } else {
+          u.animTime += dt * 1.8;
+          u.leftLeg.rotation.x *= 0.85; u.rightLeg.rotation.x *= 0.85;
+          u.leftArm.rotation.x *= 0.85; u.rightArm.rotation.x *= 0.85;
+          char.position.y *= 0.85;
+          u.head.position.y = 1.65 + Math.sin(u.animTime) * 0.012;
+        }
+        return;
+      }
+
+      const lerp = (a, b, k) => a + (b - a) * k;
+      const k = Math.min(1, dt * 11);
+      u.idleTime += dt;
+
+      // Seated relaxed breathing + gentle head nod
+      if (u.pose === 'sit') {
+        const b = Math.sin(u.idleTime * 1.7);
+        u.head.position.y = u.headBaseY + b * 0.008;
+        u.head.rotation.y = lerp(u.head.rotation.y, Math.sin(u.idleTime * 0.65) * 0.14, Math.min(1, dt * 4));
+        u.head.rotation.x = lerp(u.head.rotation.x, b * 0.02, Math.min(1, dt * 4));
+        u.torsoPivot.rotation.x = lerp(u.torsoPivot.rotation.x, 0.03 + b * 0.015, Math.min(1, dt * 4));
+        return;
+      }
+
+      // Smoothly blend walk/run intensity so starting and stopping feel weighted and natural
+      const moveTarget = speed > 0.08 ? Math.min(1, speed / 3.8) : 0;
+      const runFactor = Math.max(0, Math.min(1, (speed - 4.0) / 2.4));
+      u.walkBlend = lerp(u.walkBlend, moveTarget, Math.min(1, dt * 8.5));
+      const w = u.walkBlend;
+
+      // Stride cadence scaled smoothly to speed
+      const cadence = 5.4 + speed * 0.95;
+      u.animTime += dt * (w > 0.04 ? cadence : 0);
+      const p = u.animTime;
+      const sinP = Math.sin(p);
+      const cosP = Math.cos(p);
+
+      // Biomechanical gait: thigh swing, lagged knee bend, heel-to-toe ankle roll
+      const hipAmp = lerp(0.42, 0.72, runFactor);
+      const kneeAmp = lerp(0.68, 1.15, runFactor);
+
+      const tL_hip = -sinP * hipAmp * w;
+      const tR_hip = sinP * hipAmp * w;
+
+      // Knee bends smoothly behind body on push-off & lifting through passing stride, straightens at heel-strike
+      const liftL = Math.max(0, Math.cos(p - 0.55));
+      const liftR = Math.max(0, Math.cos(p + Math.PI - 0.55));
+      const stanceL = Math.max(0, -sinP) * 0.12;
+      const stanceR = Math.max(0, sinP) * 0.12;
+      const tL_knee = (0.04 + liftL * kneeAmp + stanceL) * w;
+      const tR_knee = (0.04 + liftR * kneeAmp + stanceR) * w;
+
+      // Subtle ankle heel-to-toe roll
+      const tL_foot = (-tL_hip * 0.35 + (cosP < 0 ? 0.14 : -0.06)) * w;
+      const tR_foot = (-tR_hip * 0.35 + (cosP > 0 ? 0.14 : -0.06)) * w;
+
+      // Arms counter-swing from shoulder with natural elbow bend
+      const armAmp = lerp(0.38, 0.85, runFactor);
+      const tL_arm = sinP * armAmp * w;
+      const tR_arm = -sinP * armAmp * w;
+      const baseElbow = lerp(-0.1, lerp(-0.34, -1.18, runFactor), w);
+      const tL_elbow = baseElbow - Math.max(0, -sinP) * lerp(0.24, 0.32, runFactor) * w;
+      const tR_elbow = baseElbow - Math.max(0, sinP) * lerp(0.24, 0.32, runFactor) * w;
+
+      // Pelvis vertical bounce (2 cycles per stride!), subtle hip sway & torso counter-rotation
+      const breath = Math.sin(u.idleTime * 1.9);
+      const bob = (Math.abs(sinP) * lerp(0.032, 0.072, runFactor) - lerp(0.012, 0.026, runFactor)) * w;
+      const idleShift = Math.sin(u.idleTime * 0.72) * 0.025 * (1 - w);
+      u.body.position.y = lerp(u.body.position.y, bob, k);
+      u.body.rotation.z = lerp(u.body.rotation.z, sinP * lerp(0.026, 0.042, runFactor) * w + idleShift, k);
+
+      u.torsoPivot.rotation.x = lerp(u.torsoPivot.rotation.x, lerp(0.045, 0.16, runFactor) * w + breath * 0.008 * (1 - w), k);
+      u.torsoPivot.rotation.y = lerp(u.torsoPivot.rotation.y, -sinP * lerp(0.095, 0.15, runFactor) * w, k);
+      u.torsoPivot.rotation.z = lerp(u.torsoPivot.rotation.z, -sinP * lerp(0.02, 0.034, runFactor) * w - idleShift * 0.65, k);
+
+      // Subtle breathing & gentle idle head glance
+      u.head.position.y = u.headBaseY + breath * 0.006 * (1 - w);
+      const idleYaw = Math.sin(u.idleTime * 0.55) * 0.12 * (1 - w);
+      u.head.rotation.y = lerp(u.head.rotation.y, idleYaw + sinP * 0.03 * w, Math.min(1, dt * 4.5));
+      u.head.rotation.x = lerp(u.head.rotation.x, -lerp(0.02, 0.09, runFactor) * w + breath * 0.012, Math.min(1, dt * 5));
+
+      // Apply legs
+      u.leftLeg.rotation.x = lerp(u.leftLeg.rotation.x, tL_hip, k);
+      u.rightLeg.rotation.x = lerp(u.rightLeg.rotation.x, tR_hip, k);
+      u.leftKnee.rotation.x = lerp(u.leftKnee.rotation.x, tL_knee, k);
+      u.rightKnee.rotation.x = lerp(u.rightKnee.rotation.x, tR_knee, k);
+      u.leftFoot.rotation.x = lerp(u.leftFoot.rotation.x, tL_foot, k);
+      u.rightFoot.rotation.x = lerp(u.rightFoot.rotation.x, tR_foot, k);
+
+      // Left arm always swings naturally
+      u.leftArm.rotation.x = lerp(u.leftArm.rotation.x, tL_arm, k);
+      u.leftArm.rotation.z = lerp(u.leftArm.rotation.z, -0.055 - 0.03 * w, k);
+      u.leftElbow.rotation.x = lerp(u.leftElbow.rotation.x, tL_elbow, k);
+      u.leftElbow.rotation.z = lerp(u.leftElbow.rotation.z, 0, k);
+
+      // Right arm: friendly Wave override if triggered!
+      if (u.waveTimer > 0) {
+        u.waveTimer = Math.max(0, u.waveTimer - dt);
+        const wv = Math.sin(u.idleTime * 11.5) * 0.34;
+        u.rightArm.rotation.x = lerp(u.rightArm.rotation.x, -2.05, Math.min(1, dt * 10));
+        u.rightArm.rotation.z = lerp(u.rightArm.rotation.z, 0.42, Math.min(1, dt * 10));
+        u.rightElbow.rotation.x = lerp(u.rightElbow.rotation.x, -0.45, Math.min(1, dt * 10));
+        u.rightElbow.rotation.z = lerp(u.rightElbow.rotation.z, wv, Math.min(1, dt * 16));
+      } else {
+        u.rightArm.rotation.x = lerp(u.rightArm.rotation.x, tR_arm, k);
+        u.rightArm.rotation.z = lerp(u.rightArm.rotation.z, 0.055 + 0.03 * w, k);
+        u.rightElbow.rotation.x = lerp(u.rightElbow.rotation.x, tR_elbow, k);
+        u.rightElbow.rotation.z = lerp(u.rightElbow.rotation.z, 0, k);
+      }
+
+      // Secondary motion: Madiha's flowing back hair waves & Arif's scarf tails!
+      if (u.hairBack) {
+        u.hairBack.rotation.x = lerp(u.hairBack.rotation.x, (0.05 + 0.13 * runFactor) * w + Math.abs(sinP) * 0.04 * w, k);
+        u.hairBack.rotation.z = lerp(u.hairBack.rotation.z, -sinP * 0.065 * w + Math.sin(u.idleTime * 1.4) * 0.015, k);
+      }
+      if (u.scarfTail) {
+        u.scarfTail.rotation.x = lerp(u.scarfTail.rotation.x, -Math.abs(sinP) * 0.08 * w - 0.03 * runFactor * w, k);
+        u.scarfTail.rotation.z = lerp(u.scarfTail.rotation.z, sinP * 0.07 * w + Math.sin(u.idleTime * 1.6) * 0.02, k);
+      }
+    }
+
+    // --- Upgraded Stage 1 Cinematic (Realistic Airliner & Kashmir Valley) ---
+    const flightCinematic = window.FlightCinematic ? window.FlightCinematic.init(THREE, scene) : null;
+
+    // --- Stage 2 Exterior + Stage 3 Interiors ---
+    const parisGroup = new THREE.Group();
+    parisGroup.visible = false;
+    scene.add(parisGroup);
+
+    const worldData = window.ParisWorld.buildParisWorld(THREE, parisGroup);
+    const livingParis = window.LivingParis ? window.LivingParis.init(THREE, parisGroup, worldData) : null;
+    const missions = window.MissionSystem ? window.MissionSystem.init(THREE, parisGroup) : null;
+    const doorMarkers = window.ParisInteriors.buildShopDoorMarkers(THREE, parisGroup);
+    const interiors = window.ParisInteriors.buildInteriors(THREE);
+    Object.values(interiors).forEach((intr) => scene.add(intr.group));
+
+    const madiha = createCharacter({ shirtColor: 0xff8fb8, pantsColor: 0x3b4d6b, hairColor: 0x241715, skinColor: 0xf1c29b, height: 0.96 });
+    const arif = createCharacter({ shirtColor: 0x2f3e56, pantsColor: 0x1f242d, hairColor: 0x1a1514, skinColor: 0xe6b38a, height: 1.04 });
+    madiha.position.set(0, 0, 14);
+    madiha.rotation.y = Math.PI;
+    arif.position.set(1.3, 0, 14);
+    arif.rotation.y = Math.PI;
+    parisGroup.add(madiha, arif);
+    const ultraGfx = window.UltraGraphics ? window.UltraGraphics.apply(THREE, { scene, renderer, parisGroup, madiha, arif }) : null;
+    const coupleAnim = window.CoupleAnimations ? window.CoupleAnimations.init({ THREE, madiha, arif }) : null;
+
+    // --- Game State ---
+    let mode = 'invitation';
+    let cineTime = 0;
+    let activeInterior = null;
+    let isTransitioning = false;
+    let seatedStation = null;
+    let currentPromptAction = null;
+    let lastFrameMoving = false;
+
+    let camYaw = 0;
+    let camPitch = 0.34;
+    let camDist = 6.8;
+    let isMouseDragging = false;
+    let lastX = 0, lastY = 0;
+
+    const fadeOverlay = document.getElementById('fade-overlay');
+    const invScreen = document.getElementById('invitation-screen');
+    const cineUI = document.getElementById('cinematic-ui');
+    const cineCaption = document.getElementById('cinematic-caption');
+    const titleCard = document.getElementById('title-card');
+    const hudHint = document.getElementById('hud-hint');
+    const locationPill = document.getElementById('location-pill');
+    const exitBtn = document.getElementById('exit-btn');
+    const interactBtn = document.getElementById('interact-btn');
+    const waveBtn = document.getElementById('wave-btn');
+    const dialogueBox = document.getElementById('dialogue-box');
+    const dialogueSpeaker = document.getElementById('dialogue-speaker');
+    const dialogueText = document.getElementById('dialogue-text');
+    const dialogueChoices = document.getElementById('dialogue-choices');
+
+    function closeDialogue() {
+      dialogueBox.classList.remove('show');
+    }
+
+    function showDialogue(speaker, text, choices = [{ label: 'Close', onClick: closeDialogue }]) {
+      dialogueSpeaker.textContent = speaker;
+      dialogueText.textContent = text;
+      dialogueChoices.innerHTML = '';
+      choices.forEach((c) => {
+        const b = document.createElement('button');
+        b.className = 'choice-btn';
+        b.textContent = c.label;
+        b.onclick = c.onClick;
+        dialogueChoices.appendChild(b);
+      });
+      dialogueBox.classList.add('show');
+    }
+
+    function standUpFromSeat() {
+      if (!seatedStation) return;
+      const sp = seatedStation.standPos;
+      applyCharacterPose(madiha, 'stand');
+      applyCharacterPose(arif, 'stand');
+      madiha.position.set(sp.mx, 0, sp.mz);
+      arif.position.set(sp.ax, 0, sp.az);
+      seatedStation = null;
+      closeDialogue();
+    }
+
+    function sitAtStation(station, silent = false) {
+      seatedStation = station;
+      applyCharacterPose(madiha, 'sit');
+      applyCharacterPose(arif, 'sit');
+      madiha.position.set(station.madihaSeat.x, madiha.position.y, station.madihaSeat.z);
+      madiha.rotation.y = station.madihaSeat.ry;
+      arif.position.set(station.arifSeat.x, arif.position.y, station.arifSeat.z);
+      arif.rotation.y = station.arifSeat.ry;
+      if (!silent) {
+        showDialogue(activeInterior.name.split(' —')[0], station.message, [
+          { label: 'Stand Up', onClick: standUpFromSeat },
+          { label: 'Stay Seated', onClick: closeDialogue }
+        ]);
+      }
+    }
+
+    const stage4 = window.Stage4System.init({
+      THREE, scene, camera, renderer, madiha, arif,
+      showDialogue, closeDialogue,
+      getActiveInterior: () => activeInterior,
+      isSeated: () => Boolean(seatedStation),
+      sitAtStation,
+      standUp: standUpFromSeat
+    });
+
+    const stage5 = window.Stage5Concert.init({
+      THREE, madiha, arif, showDialogue, closeDialogue
+    });
+    interiors.concert = stage5.venue;
+    scene.add(stage5.venue.group);
+    stage5.addDoorMarker(parisGroup, doorMarkers);
+
+    const stage6 = window.Stage6NightFinale.init({
+      THREE, scene, sunLight, hemiLight, parisGroup, madiha, arif,
+      showDialogue, closeDialogue,
+      openInteriorById: (id) => enterInterior(id),
+      getActiveInterior: () => activeInterior,
+      isPlayerMovingCheck: () => lastFrameMoving
+    });
+    interiors.starlit = stage6.venue;
+    scene.add(stage6.venue.group);
+    stage6.addDoorMarker(parisGroup, doorMarkers);
+
+    const stage7 = window.Stage7MemoryBook.init({
+      renderer, sunLight,
+      openLetters: () => stage4.openLettersModal()
+    });
+    stage7.attachHUD();
+
+    function isAnyOverlayOpen() {
+      return stage4.isOverlayOpen() || stage6.isOverlayOpen() || stage7.isOverlayOpen();
+    }
+
+    function transitionWithFade(fn) {
+      if (isTransitioning) return;
+      isTransitioning = true;
+      closeDialogue();
+      fadeOverlay.classList.add('show');
+      setTimeout(() => {
+        fn();
+        setTimeout(() => {
+          fadeOverlay.classList.remove('show');
+          isTransitioning = false;
+        }, 120);
+      }, 390);
+    }
+
+    function enterInterior(id) {
+      const intr = interiors[id];
+      if (!intr) return;
+      transitionWithFade(() => {
+        stage4.hideOnExit();
+        stage6.onBoulevardVisibility(false);
+        standUpFromSeat();
+        parisGroup.visible = false;
+        activeInterior = intr;
+        intr.group.visible = true;
+
+        intr.group.add(madiha, arif);
+        madiha.position.copy(intr.spawnMadiha);
+        madiha.rotation.y = Math.PI;
+        arif.position.copy(intr.spawnArif);
+        arif.rotation.y = Math.PI;
+
+        scene.background.setHex(intr.bgColor);
+        scene.fog.color.setHex(intr.bgColor);
+        scene.fog.near = intr.fogNear;
+        scene.fog.far = intr.fogFar;
+
+        if (intr.id !== 'concert' && intr.id !== 'starlit') { triggerWave(arif, 450); }
+        if (intr.id === 'concert') {
+          sunLight.color.setHex(0xffe6cc);
+          sunLight.intensity = 0.14;
+          hemiLight.color.setHex(0xfff5e8);
+          hemiLight.groundColor.setHex(0x3a2a54);
+          hemiLight.intensity = 0.36;
+          camYaw = 0;
+          camPitch = 0.24;
+          camDist = 9.0;
+          stage5.onEnter();
+        } else if (intr.id === 'starlit') {
+          sunLight.color.setHex(0xb4cbff);
+          sunLight.intensity = 0.42;
+          hemiLight.color.setHex(0x526499);
+          hemiLight.groundColor.setHex(0x28233a);
+          hemiLight.intensity = 0.62;
+          camYaw = 0;
+          camPitch = 0.22;
+          camDist = 7.4;
+          stage6.onEnter();
+        } else {
+          sunLight.color.setHex(0xffe6cc);
+          sunLight.intensity = 0.25;
+          hemiLight.color.setHex(0xfff5e8);
+          hemiLight.groundColor.setHex(0x5c4d63);
+          hemiLight.intensity = 0.55;
+          camYaw = 0;
+          camPitch = 0.3;
+          camDist = Math.min(5.2, camDist);
+        }
+
+        locationPill.textContent = intr.name;
+        exitBtn.classList.add('show');
+      });
+    }
+
+    function exitInterior() {
+      if (!activeInterior) return;
+      const leaving = activeInterior;
+      transitionWithFade(() => {
+        stage4.hideOnExit();
+        if (leaving.id === 'concert') stage5.onExit();
+        if (leaving.id === 'starlit') stage6.onExit();
+        standUpFromSeat();
+        leaving.group.visible = false;
+        activeInterior = null;
+        parisGroup.visible = true;
+
+        parisGroup.add(madiha, arif);
+        madiha.position.copy(leaving.exitSpawn);
+        madiha.rotation.y = leaving.exitYaw;
+        arif.position.set(
+          leaving.exitSpawn.x + (leaving.id === 'starlit' ? 1.25 : 0),
+          0,
+          leaving.exitSpawn.z + (leaving.id === 'starlit' ? 0 : 1.1)
+        );
+        arif.rotation.y = leaving.exitYaw;
+
+        stage6.applyBoulevardAtmosphere();
+        stage6.onBoulevardVisibility(true);
+
+        camDist = Math.max(6.2, Math.min(9.5, camDist));
+        locationPill.textContent = window.ParisWorld.getZoneName(madiha.position, worldData);
+        exitBtn.classList.remove('show');
+      });
+    }
+
+    exitBtn.addEventListener('click', exitInterior);
+
+    function handleStationInteract(station) {
+      if (seatedStation && seatedStation.id === station.id) {
+        standUpFromSeat();
+        return;
+      }
+      if (activeInterior && activeInterior.id === 'concert') {
+        stage5.openConcertPrompt();
+        return;
+      }
+      if (activeInterior && activeInterior.id === 'starlit') {
+        stage6.openStarlitPrompt();
+        return;
+      }
+      if (activeInterior && stage4.handleStation(station, activeInterior)) return;
+      if (station.isSeat) {
+        sitAtStation(station, false);
+        return;
+      }
+      showDialogue(station.speaker || 'Arif', station.message);
+    }
+
+    function triggerCurrentAction() {
+      if (!currentPromptAction || mode !== 'playing' || isTransitioning || isAnyOverlayOpen()) return;
+      currentPromptAction();
+    }
+
+    interactBtn.addEventListener('click', triggerCurrentAction);
+    function doFriendlyWave() {
+      if (mode !== 'playing' || isAnyOverlayOpen() || seatedStation) return;
+      triggerWave(madiha, 0);
+      triggerWave(arif, 240);
+    }
+    waveBtn.addEventListener('click', doFriendlyWave);
+
+    const keys = {};
+    window.addEventListener('keydown', (e) => {
+      keys[e.code] = true;
+      if (mode !== 'playing') return;
+      if (e.code === 'Escape') {
+        stage7.handleEscape();
+      } else if (e.code === 'KeyM' && !stage4.isOverlayOpen() && !stage6.isOverlayOpen()) {
+        stage7.toggle();
+      } else if (e.code === 'KeyE') {
+        triggerCurrentAction();
+      } else if (e.code === 'KeyV') {
+        doFriendlyWave();
+      }
+    });
+    window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+    window.addEventListener('blur', () => {
+      Object.keys(keys).forEach((k) => { keys[k] = false; });
+      isMouseDragging = false;
+    });
+
+    function getMaxCamDist() {
+      if (!activeInterior) return 12.5;
+      if (activeInterior.id === 'concert') return 13.5;
+      if (activeInterior.id === 'starlit') return 11.5;
+      return 6.2;
+    }
+
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      if (mode !== 'playing' || isAnyOverlayOpen()) return;
+      isMouseDragging = true; lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('mousemove', (e) => {
+      if (!isMouseDragging || mode !== 'playing' || isAnyOverlayOpen()) return;
+      camYaw -= (e.clientX - lastX) * 0.006;
+      camPitch = Math.max(0.14, Math.min(1.02, camPitch + (e.clientY - lastY) * 0.005));
+      lastX = e.clientX; lastY = e.clientY;
+    });
+    window.addEventListener('mouseup', () => { isMouseDragging = false; });
+    window.addEventListener('wheel', (e) => {
+      if (mode !== 'playing' || isAnyOverlayOpen()) return;
+      camDist = Math.max(2.9, Math.min(getMaxCamDist(), camDist + e.deltaY * 0.005));
+    }, { passive: true });
+
+    const joy = { x: 0, y: 0, touchId: null };
+    const camTouch = { id: null, lastX: 0, lastY: 0, pinchDist: null };
+    const joyZone = document.getElementById('joystick-zone');
+    const joyKnob = document.getElementById('joystick-knob');
+
+    joyZone.addEventListener('touchstart', (e) => {
+      if (joy.touchId !== null || isAnyOverlayOpen()) return;
+      joy.touchId = e.changedTouches[0].identifier;
+      e.stopPropagation();
+    }, { passive: false });
+
+    joyZone.addEventListener('touchmove', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (isAnyOverlayOpen()) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === joy.touchId) {
+          const rect = joyZone.getBoundingClientRect();
+          const dx = t.clientX - (rect.left + rect.width / 2);
+          const dy = t.clientY - (rect.top + rect.height / 2);
+          const max = 38;
+          const dist = Math.min(max, Math.hypot(dx, dy));
+          const ang = Math.atan2(dy, dx);
+          joy.x = (Math.cos(ang) * dist) / max;
+          joy.y = (Math.sin(ang) * dist) / max;
+          joyKnob.style.transform = `translate(${joy.x * max}px, ${joy.y * max}px)`;
+        }
+      }
+    }, { passive: false });
+
+    function resetJoystick(e) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === joy.touchId) {
+          joy.touchId = null; joy.x = 0; joy.y = 0;
+          joyKnob.style.transform = 'translate(0, 0)';
+        }
+      }
+    }
+    joyZone.addEventListener('touchend', resetJoystick);
+    joyZone.addEventListener('touchcancel', resetJoystick);
+
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      if (mode !== 'playing' || isAnyOverlayOpen()) return;
+      const freeTouches = [...e.touches].filter((t) => t.identifier !== joy.touchId);
+      if (freeTouches.length === 1) {
+        camTouch.id = freeTouches[0].identifier;
+        camTouch.lastX = freeTouches[0].clientX;
+        camTouch.lastY = freeTouches[0].clientY;
+        camTouch.pinchDist = null;
+      } else if (freeTouches.length >= 2) {
+        camTouch.id = null;
+        camTouch.pinchDist = Math.hypot(
+          freeTouches[0].clientX - freeTouches[1].clientX,
+          freeTouches[0].clientY - freeTouches[1].clientY
+        );
+      }
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      if (mode !== 'playing' || isAnyOverlayOpen()) return;
+      const freeTouches = [...e.touches].filter((t) => t.identifier !== joy.touchId);
+      if (freeTouches.length === 1 && freeTouches[0].identifier === camTouch.id) {
+        const t = freeTouches[0];
+        camYaw -= (t.clientX - camTouch.lastX) * 0.007;
+        camPitch = Math.max(0.14, Math.min(1.02, camPitch + (t.clientY - camTouch.lastY) * 0.006));
+        camTouch.lastX = t.clientX;
+        camTouch.lastY = t.clientY;
+      } else if (freeTouches.length >= 2) {
+        const dPinch = Math.hypot(
+          freeTouches[0].clientX - freeTouches[1].clientX,
+          freeTouches[0].clientY - freeTouches[1].clientY
+        );
+        if (camTouch.pinchDist !== null) {
+          camDist = Math.max(2.9, Math.min(getMaxCamDist(), camDist - (dPinch - camTouch.pinchDist) * 0.02));
+        }
+        camTouch.pinchDist = dPinch;
+      }
+    }, { passive: true });
+
+    function releaseCamTouch(e) {
+      for (const t of e.changedTouches) {
+        if (t.identifier === camTouch.id) camTouch.id = null;
+      }
+      const freeTouches = [...e.touches].filter((t) => t.identifier !== joy.touchId);
+      if (freeTouches.length < 2) camTouch.pinchDist = null;
+      if (freeTouches.length === 1 && camTouch.id === null) {
+        camTouch.id = freeTouches[0].identifier;
+        camTouch.lastX = freeTouches[0].clientX;
+        camTouch.lastY = freeTouches[0].clientY;
+      }
+    }
+    renderer.domElement.addEventListener('touchend', releaseCamTouch);
+    renderer.domElement.addEventListener('touchcancel', releaseCamTouch);
+
+    document.getElementById('btn-no').addEventListener('click', () => {
+      document.getElementById('decline-msg').style.display = 'block';
+    });
+
+    document.getElementById('btn-yes').addEventListener('click', () => {
+      invScreen.classList.add('hidden');
+      mode = 'cinematic';
+      cineTime = 0;
+      cineUI.classList.add('show');
+    });
+
+    function showArrivalDialogue() {
+      showDialogue(
+        'Arif',
+        "Welcome to Paris, Madiha. I've been looking forward to exploring this beautiful city with you. Where should our little adventure begin?",
+        [
+          {
+            label: "Let's explore the streets!",
+            onClick: () => showDialogue('Arif', 'Every shop, the concert, the starlit overlook, and your Memories book (top right) are ready whenever you are!', [{ label: 'Start Exploring', onClick: closeDialogue }])
+          },
+          {
+            label: 'I want some coffee.',
+            onClick: () => showDialogue('Arif', 'Paris Coffee Shop is right on the left — walk up to the mint door marker and step inside!', [{ label: "Let's Go", onClick: closeDialogue }])
+          },
+          {
+            label: "Let's find something sweet!",
+            onClick: () => showDialogue('Arif', 'Sweet Donut Shop is just past Paris Coffee Shop on the left. Come pick your favourite!', [{ label: "Let's Go", onClick: closeDialogue }])
+          }
+        ]
+      );
+    }
+
+    const clock = new THREE.Clock();
+    let elapsed = 0;
+    let lastZoneName = '';
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      elapsed += dt;
+
+      if (mode === 'cinematic') {
+        cineTime += dt;
+        const done = flightCinematic
+          ? flightCinematic.update(
+              cineTime, dt, camera, scene, parisGroup, worldData, doorMarkers,
+              { cineUI, cineCaption, titleCard }, elapsed
+            )
+          : (cineTime > 0.5);
+        if (done) {
+          cineUI.classList.remove('show');
+          titleCard.classList.remove('show');
+          parisGroup.visible = true;
+          hudHint.classList.add('show');
+          locationPill.classList.add('show');
+          waveBtn.classList.add('show');
+          joyZone.classList.add('active');
+          stage4.showHUD();
+          stage7.attachHUD();
+          stage6.onBoulevardVisibility(true);
+          if (window.AmbientAudio) window.AmbientAudio.start();
+          if (missions) missions.show();
+          mode = 'playing';
+          scene.background.setHex(0x9ec5e8);
+          scene.fog.color.setHex(0x9ec5e8);
+          triggerWave(arif, 500);
+          showArrivalDialogue();
+        }
+      } else if (mode === 'playing') {
+        const collisionCtx = activeInterior
+          ? { colliders: activeInterior.colliders, bounds: activeInterior.bounds }
+          : worldData;
+
+        if (activeInterior) {
+          window.ParisInteriors.updateInterior(activeInterior, dt, elapsed, madiha.position);
+        } else {
+          window.ParisWorld.updateParisWorld(worldData, dt, elapsed);
+          window.ParisInteriors.updateDoorMarkers(doorMarkers, elapsed);
+        }
+
+        let inputX = 0, inputZ = 0, speed = 0;
+        if (!isAnyOverlayOpen()) {
+          inputX = joy.x;
+          inputZ = joy.y;
+          if (keys['KeyW'] || keys['ArrowUp']) inputZ -= 1;
+          if (keys['KeyS'] || keys['ArrowDown']) inputZ += 1;
+          if (keys['KeyA'] || keys['ArrowLeft']) inputX -= 1;
+          if (keys['KeyD'] || keys['ArrowRight']) inputX += 1;
+        }
+
+        const len = Math.hypot(inputX, inputZ);
+        const isPlayerMoving = len > 0.01;
+        lastFrameMoving = isPlayerMoving;
+
+        if (activeInterior && activeInterior.id === 'concert') {
+          stage5.update(dt, elapsed, isPlayerMoving);
+        }
+        stage6.update(dt, elapsed);
+        if (livingParis && !activeInterior) livingParis.update(dt, elapsed, madiha.position);
+        if (ultraGfx) ultraGfx.update(elapsed, scene.background.getHex() < 0x333366, activeInterior);
+        if (missions) missions.update(dt, elapsed, madiha.position, activeInterior);
+        if (window.AmbientAudio) window.AmbientAudio.update(dt, { madihaPos: madiha.position, speed, activeInterior, isNightMode: scene.background.getHex() < 0x333366, npcs: worldData.npcs });
+
+        if (isPlayerMoving) {
+          if (seatedStation) standUpFromSeat();
+          inputX /= Math.max(1, len);
+          inputZ /= Math.max(1, len);
+          const isOpenAir = !activeInterior || activeInterior.id === 'concert' || activeInterior.id === 'starlit';
+          const isRunning = isOpenAir && (keys['ShiftLeft'] || keys['ShiftRight']);
+          speed = !isOpenAir ? 3.2 : (isRunning ? 6.4 : 3.8);
+
+          const forward = new THREE.Vector3(-Math.sin(camYaw), 0, -Math.cos(camYaw));
+          const right = new THREE.Vector3(Math.cos(camYaw), 0, -Math.sin(camYaw));
+          const move = new THREE.Vector3()
+            .addScaledVector(forward, -inputZ)
+            .addScaledVector(right, inputX)
+            .normalize();
+
+          madiha.position.addScaledVector(move, speed * dt);
+          window.ParisWorld.resolveCollisions(madiha.position, 0.45, collisionCtx);
+
+          const targetAngle = Math.atan2(move.x, move.z);
+          let diff = targetAngle - madiha.rotation.y;
+          while (diff > Math.PI) diff -= Math.PI * 2;
+          while (diff < -Math.PI) diff += Math.PI * 2;
+          madiha.rotation.y += diff * Math.min(1, dt * 10);
+        }
+
+        let arifSpeed = 0;
+        if (!seatedStation && !isAnyOverlayOpen() && !arif.userData.actionPose) {
+          const sideOffset = coupleAnim ? coupleAnim.getFollowOffset(madiha.rotation.y) : new THREE.Vector3(1.2, 0, -0.22).applyAxisAngle(new THREE.Vector3(0, 1, 0), madiha.rotation.y);
+          const arifTarget = madiha.position.clone().add(sideOffset);
+          window.ParisWorld.resolveCollisions(arifTarget, 0.45, collisionCtx);
+
+          const toTarget = arifTarget.clone().sub(arif.position);
+          const dist = toTarget.length();
+          if (dist > 14) {
+            arif.position.copy(arifTarget);
+          } else if (dist > 0.35) {
+            toTarget.normalize();
+            arifSpeed = Math.min(5.8, Math.max(2.4, dist * 2.2));
+            arif.position.addScaledVector(toTarget, arifSpeed * dt);
+            window.ParisWorld.resolveCollisions(arif.position, 0.45, collisionCtx);
+
+            const aAngle = Math.atan2(toTarget.x, toTarget.z);
+            let aDiff = aAngle - arif.rotation.y;
+            while (aDiff > Math.PI) aDiff -= Math.PI * 2;
+            while (aDiff < -Math.PI) aDiff += Math.PI * 2;
+            arif.rotation.y += aDiff * Math.min(1, dt * 8);
+          } else {
+            let desiredYaw = madiha.rotation.y;
+            if (activeInterior && activeInterior.shopkeeper) {
+              const sk = activeInterior.shopkeeper;
+              if (Math.hypot(madiha.position.x - sk.position.x, madiha.position.z - sk.position.z) < 4.2) {
+                desiredYaw = Math.atan2(sk.position.x - arif.position.x, sk.position.z - arif.position.z);
+              }
+            } else if (activeInterior && (activeInterior.id === 'concert' || activeInterior.id === 'starlit')) {
+              desiredYaw = Math.PI;
+            }
+            let aDiff = desiredYaw - arif.rotation.y;
+            while (aDiff > Math.PI) aDiff -= Math.PI * 2;
+            while (aDiff < -Math.PI) aDiff += Math.PI * 2;
+            arif.rotation.y += aDiff * Math.min(1, dt * 3);
+          }
+        }
+
+        stage4.update(dt);
+        animateCharacter(madiha, speed, dt);
+        // Gentle companion gaze: when both stop close together, Arif glances warmly toward Madiha
+        if (speed < 0.05 && arifSpeed < 0.05 && !seatedStation && !arif.userData.actionPose && !madiha.userData.actionPose) {
+          const lookDx = madiha.position.x - arif.position.x;
+          const lookDz = madiha.position.z - arif.position.z;
+          if (Math.hypot(lookDx, lookDz) < 2.4 && arif.userData.head) {
+            const relAngle = Math.atan2(lookDx, lookDz) - arif.rotation.y;
+            let clamped = relAngle;
+            while (clamped > Math.PI) clamped -= Math.PI * 2;
+            while (clamped < -Math.PI) clamped += Math.PI * 2;
+            clamped = Math.max(-0.55, Math.min(0.55, clamped));
+            arif.userData.head.rotation.y += (clamped - arif.userData.head.rotation.y) * Math.min(1, dt * 3.5);
+          }
+        }
+        animateCharacter(arif, arifSpeed, dt);
+        if (coupleAnim) coupleAnim.update(dt, elapsed, { isVisible: mode === 'playing', isPlayerMoving, isSeated: Boolean(seatedStation), anyModalOpen: isAnyOverlayOpen() });
+
+        currentPromptAction = null;
+        waveBtn.classList.toggle('show', !isAnyOverlayOpen() && !seatedStation);
+        if (isAnyOverlayOpen()) {
+          interactBtn.classList.remove('show');
+        } else if (!activeInterior) {
+          const zoneName = window.ParisWorld.getZoneName(madiha.position, worldData);
+          if (zoneName !== lastZoneName) {
+            lastZoneName = zoneName;
+            locationPill.textContent = zoneName;
+          }
+          const nearDoor = window.ParisInteriors.findNearest(madiha.position, doorMarkers, 2.5);
+          if (nearDoor) {
+            interactBtn.textContent = `${nearDoor.label} [E]`;
+            interactBtn.classList.add('show');
+            currentPromptAction = () => enterInterior(nearDoor.id);
+          } else {
+            interactBtn.classList.remove('show');
+          }
+        } else {
+          lastZoneName = activeInterior.name;
+          if (seatedStation) {
+            interactBtn.textContent = 'Stand Up [E]';
+            interactBtn.classList.add('show');
+            currentPromptAction = standUpFromSeat;
+          } else {
+            const nearStation = window.ParisInteriors.findNearest(madiha.position, activeInterior.stations, 2.4);
+            const exitDist = Math.hypot(
+              madiha.position.x - activeInterior.exitMat.position.x,
+              madiha.position.z - activeInterior.exitMat.position.z
+            );
+            if (nearStation) {
+              interactBtn.textContent = `${nearStation.label} [E]`;
+              interactBtn.classList.add('show');
+              currentPromptAction = () => handleStationInteract(nearStation);
+            } else if (exitDist < 1.65) {
+              interactBtn.textContent = 'Exit to Boulevard [E]';
+              interactBtn.classList.add('show');
+              currentPromptAction = exitInterior;
+            } else {
+              interactBtn.classList.remove('show');
+            }
+          }
+        }
+
+        if (activeInterior && activeInterior.id === 'starlit' && stage6.applyCamera(camera, dt)) {
+          // Handled smoothly by gift close-up or upward sky-gaze camera
+        } else if (activeInterior && activeInterior.id === 'concert' && stage5.applyCamera(camera, dt)) {
+          // Handled cleanly by concert dance/stage-watch framing
+        } else if (activeInterior && activeInterior.id === 'photobooth' && stage4.isOverlayOpen() && seatedStation) {
+          camera.position.lerp(new THREE.Vector3(0, 1.44, 0.92), Math.min(1, dt * 6));
+          camera.lookAt(0, 1.24, -2.35);
+        } else {
+          const lookY = seatedStation ? 1.22 : 1.50;
+          const targetPos = new THREE.Vector3(
+            madiha.position.x + Math.sin(camYaw) * Math.cos(camPitch) * camDist,
+            madiha.position.y + 1.66 + Math.sin(camPitch) * camDist,
+            madiha.position.z + Math.cos(camYaw) * Math.cos(camPitch) * camDist
+          );
+          if (activeInterior) {
+            const cc = activeInterior.camClamp;
+            const maxY = activeInterior.id === 'concert' || activeInterior.id === 'starlit' ? 7.5 : 3.55;
+            targetPos.x = Math.max(cc.minX, Math.min(cc.maxX, targetPos.x));
+            targetPos.z = Math.max(cc.minZ, Math.min(cc.maxZ, targetPos.z));
+            targetPos.y = Math.max(1.2, Math.min(maxY, targetPos.y));
+          } else {
+            targetPos.x = Math.max(-13.2, Math.min(13.2, targetPos.x));
+          }
+          camera.position.lerp(targetPos, Math.min(1, dt * 8));
+          camera.lookAt(madiha.position.x, madiha.position.y + lookY, madiha.position.z);
+          const targetFov = speed > 4.6 ? 65 : 60;
+          if (Math.abs(camera.fov - targetFov) > 0.1) {
+            camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 6);
+            camera.updateProjectionMatrix();
+          }
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      stage7.applyQuality();
+    });
+  </script>
+</body>
+</html>
